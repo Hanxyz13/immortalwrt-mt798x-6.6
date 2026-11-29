@@ -41,7 +41,16 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           
-      - name: Generate XR30 eMMC & USB RNDIS & eBPF config
+      - name: Update and install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Clone luci-app-easytier
+        run: |
+          git clone --depth 1 https://github.com/EasyTier/luci-app-easytier.git package/custom/luci-app-easytier
+
+      - name: Generate XR30 eMMC & USB RNDIS & eBPF & EasyTier config
         run: |
           cat << 'EOF' > .config
           # 1. 目标平台与机型: CMCC XR30 eMMC 算力版
@@ -49,7 +58,7 @@ jobs:
           CONFIG_TARGET_mediatek_filogic=y
           CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-emmc=y
 
-          # 2. 必须开启的联发科闭源 Wi-Fi 与 HWNAT 依赖 (解决 mtk_eth_soc.c 编译报错)
+          # 2. 联发科闭源 Wi-Fi 与 HWNAT 依赖 (防编译报错)
           CONFIG_PACKAGE_kmod-mt_wifi=y
           CONFIG_PACKAGE_mtwifi-cfg=y
           CONFIG_PACKAGE_kmod-mediatek_hnat=y
@@ -76,12 +85,19 @@ jobs:
           CONFIG_KERNEL_DEBUG_INFO_BTF=y
           CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
 
-          # 6. 常用排查工具与中文界面
+          # 6. EasyTier 异地组网与 TUN 驱动
+          CONFIG_PACKAGE_kmod-tun=y
+          CONFIG_PACKAGE_easytier=y
+          CONFIG_PACKAGE_luci-app-easytier=y
+          CONFIG_PACKAGE_luci-i18n-easytier-zh-cn=y
+
+          # 7. 常用排查工具与中文界面
           CONFIG_PACKAGE_usbutils=y
           CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
           CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
           EOF
           make defconfig
+          grep -i "easytier" .config
 
       - name: Download package sources
         run: |
